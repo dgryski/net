@@ -3064,7 +3064,7 @@ func (srv *Server) ListenAndServe() error {
 	if addr == "" {
 		addr = ":http"
 	}
-	ln, err := net.Listen("tcp", addr)
+	ln, err := listen(addr) // TINYGO: was net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
@@ -3112,6 +3112,10 @@ func (srv *Server) Serve(l net.Listener) error {
 	var tempDelay time.Duration // how long to sleep on accept failure
 
 	ctx := context.WithValue(baseCtx, ServerContextKey, srv)
+	// TINYGO: On wasip3 the host calls the handler export instead of Accept.
+	if err := srv.platformServe(origListener, ctx); err != nil {
+		return err
+	}
 	for {
 		rw, err := l.Accept()
 		if err != nil {
